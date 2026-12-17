@@ -64,6 +64,12 @@ export class SupabaseGateway implements AuthGateway, PhotoStorage {
     return sessionFrom(data.user, data.session);
   }
 
+  async refresh(refreshToken: string): Promise<AuthSession> {
+    const { data, error } = await this.publicClient.auth.refreshSession({ refresh_token: refreshToken });
+    if (error || !data.user) throw new ApiError(401, 'Unauthorized', 'Your session has expired. Please sign in again.');
+    return sessionFrom(data.user, data.session);
+  }
+
   async forgotPassword(email: string): Promise<void> {
     await this.publicClient.auth.resetPasswordForEmail(email);
   }

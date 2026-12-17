@@ -18,6 +18,8 @@ export const loginBodySchema = z.object({
   password: z.string().min(1).max(128),
 }).strict();
 
+export const refreshBodySchema = z.object({ refresh_token: z.string().min(1).max(4096) }).strict();
+
 export const forgotPasswordBodySchema = z.object({ email: z.email().max(254) }).strict();
 
 export const createRoomBodySchema = z.object({

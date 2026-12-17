@@ -4,9 +4,18 @@
     "slug": "cleaning-plan-manager",
     "version": "0.1.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
+    "scheme": "cleaningplan",
+    "plugins": [
+      "expo-router",
+      ["expo-camera", {"cameraPermission": "Allow Cleaning Plan Manager to scan room QR codes."}],
+      ["expo-image-picker", {"photosPermission": "Allow Cleaning Plan Manager to attach a cleaning photo."}],
+      "expo-secure-store"
+    ],
+    "experiments": {"typedRoutes": true},
     "android": {
-      "package": "com.cleaningplanmanager.mobile"
+      "package": "com.cleaningplanmanager.mobile",
+      "permissions": ["CAMERA", "READ_MEDIA_IMAGES"]
     }
   }
 }

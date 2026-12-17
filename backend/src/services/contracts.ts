@@ -120,6 +120,7 @@ export interface ApiRepository {
 export interface AuthGateway {
   register(input: { name: string; email: string; password: string }): Promise<AuthSession>;
   login(input: { email: string; password: string }): Promise<AuthSession>;
+  refresh(refreshToken: string): Promise<AuthSession>;
   forgotPassword(email: string): Promise<void>;
   verifyAccessToken(token: string): Promise<Identity>;
 }

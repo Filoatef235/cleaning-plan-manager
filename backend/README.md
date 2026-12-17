@@ -34,6 +34,7 @@ The health endpoint is `GET http://localhost:3000/health`.
 |---|---|---|
 | `POST /auth/register` | Public, rate limited | Creates a staff account and profile through the auth trigger. Email confirmation may be required before a session is available. |
 | `POST /auth/login` | Public, rate limited | Returns the access token, refresh token, and expiry from Supabase Auth. |
+| `POST /auth/refresh` | Public, rate limited | Rotates an expired access and refresh token pair. |
 | `POST /auth/forgot-password` | Public, rate limited | Requests a reset email and always returns the same accepted response. |
 | `GET /auth/me` | Signed in | Returns the current profile and role. |
 | `GET /rooms/my` | Staff | Returns active assigned rooms scheduled for today with a computed `due`, `done`, or `overdue` status. |

@@ -194,6 +194,10 @@ class MemoryAuth implements AuthGateway {
     return { user_id: staffId, email: 'staff@example.test', access_token: 'access', refresh_token: 'refresh', expires_in: 3600, expires_at: 1800000000 };
   }
 
+  async refresh(): Promise<AuthSession> {
+    return { user_id: staffId, email: 'staff@example.test', access_token: 'refreshed-access', refresh_token: 'refreshed-refresh', expires_in: 3600, expires_at: 1800003600 };
+  }
+
   async forgotPassword(email: string): Promise<void> {
     if (email === 'missing@example.test') throw new Error('Provider detail must not be returned');
   }
@@ -275,6 +279,12 @@ describe('authentication routes', () => {
     const response = await app.inject({ method: 'POST', url: '/auth/login', payload: { email: 'staff@example.test', password: 'safe-password-123' } });
     expect(response.statusCode).toBe(200);
     expect(response.json<{ access_token: string }>().access_token).toBe('access');
+  });
+
+  it('refreshes an expired session through the API', async () => {
+    const response = await app.inject({ method: 'POST', url: '/auth/refresh', payload: { refresh_token: 'refresh' } });
+    expect(response.statusCode).toBe(200);
+    expect(response.json<{ access_token: string }>().access_token).toBe('refreshed-access');
   });
 
   it('validates login and forgot-password request bodies', async () => {
