@@ -5,6 +5,7 @@ import { generateQrToken } from '../src/lib/qr-token.js';
 import { calculateCleaningStatus, isScheduleDueOn, type ScheduleForStatus } from '../src/lib/room-status.js';
 import { getBusinessDate } from '../src/lib/room-status.js';
 import { getOverdueReport } from '../src/services/report-service.js';
+import { mapSignupError } from '../src/plugins/supabase.js';
 
 const schedule: ScheduleForStatus = {
   room_id: 'room-1',
@@ -50,6 +51,20 @@ describe('QR token generation', () => {
     const second = generateQrToken();
     expect(first).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(second).not.toBe(first);
+  });
+});
+
+describe('signup error mapping', () => {
+  it('preserves Supabase email rate limits', () => {
+    expect(mapSignupError(429)).toMatchObject({
+      statusCode: 429,
+      error: 'Too Many Requests',
+      message: 'Too many signup emails were requested. Wait before trying again.',
+    });
+  });
+
+  it('keeps duplicate signup conflicts distinct', () => {
+    expect(mapSignupError(409)).toMatchObject({ statusCode: 409, error: 'Conflict' });
   });
 });
 

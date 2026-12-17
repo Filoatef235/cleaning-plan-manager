@@ -3,6 +3,12 @@ import { ApiError } from '../lib/errors.js';
 import type { AuthGateway, AuthSession, Identity, PhotoStorage } from '../services/contracts.js';
 import type { Environment } from '../config/env.js';
 
+export function mapSignupError(status: number | undefined): ApiError {
+  if (status === 409) return new ApiError(409, 'Conflict', 'An account with this email already exists.');
+  if (status === 429) return new ApiError(429, 'Too Many Requests', 'Too many signup emails were requested. Wait before trying again.');
+  return new ApiError(400, 'Bad Request', 'Registration could not be completed.');
+}
+
 function sessionFrom(user: User | null, session: {
   access_token: string;
   refresh_token: string;
@@ -48,7 +54,7 @@ export class SupabaseGateway implements AuthGateway, PhotoStorage {
       password: input.password,
       options: { data: { name: input.name } },
     });
-    if (error) throw new ApiError(error.status === 409 ? 409 : 400, error.status === 409 ? 'Conflict' : 'Bad Request', error.status === 409 ? 'An account with this email already exists.' : 'Registration could not be completed.');
+    if (error) throw mapSignupError(error.status);
     return sessionFrom(data.user, data.session);
   }
 
