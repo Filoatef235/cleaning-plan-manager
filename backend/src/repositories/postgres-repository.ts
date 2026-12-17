@@ -273,7 +273,7 @@ export class PostgresRepository implements ApiRepository {
       `select id::text as id, scan_id, actor_id, action,
               to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as created_at,
               prev_hash, hash
-       from public.audit_log order by id`,
+       from public.audit_log order by audit_log.id`,
     );
     return result.rows.map((entry) => ({ ...entry, id: Number(entry.id) }));
   }

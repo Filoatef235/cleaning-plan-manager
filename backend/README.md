@@ -28,6 +28,12 @@ npm run dev --prefix backend --workspaces=false
 
 The health endpoint is `GET http://localhost:3000/health`.
 
+## Development seed
+
+Set `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_STAFF_EMAIL`, and `SEED_STAFF_PASSWORD` in the local `backend/.env` file, then run `npm run seed --prefix backend --workspaces=false`. The script creates or reuses confirmed development accounts, adds or reuses ten `Training Room` records across floors 1 and 2, assigns daily schedules to the seed staff member, and records the previous week through `public.record_scan`. It intentionally omits one room cleaning from yesterday. Re-running it is safe: room and schedule rows are reused, scan IDs are stable, and existing scans are not duplicated. Passwords are not printed. Run only against the development database.
+
+The seeded test account emails and passwords are available in the ignored local `backend/.env` file. Do not copy the password values into this README or commit them.
+
 ## Routes
 
 | Method and route | Access | Behavior |
