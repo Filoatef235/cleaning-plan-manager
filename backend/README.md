@@ -2,6 +2,10 @@
 
 The API scaffold uses Fastify and TypeScript.
 
+## Database
+
+Apply the ordered SQL files under `supabase/migrations` to a Supabase project. Review `supabase/README.md` for schedule semantics, the role hook setup, and test database instructions. Use the separate test project for migration and integration checks.
+
 ## Setup
 
 From the repository root, run npm install. Copy .env.example to .env and fill in local Supabase configuration when the backend integration phase begins.
