@@ -20,8 +20,8 @@ Configure Supabase Auth to use `public.custom_access_token_hook` as the Custom A
 
 ## Test database
 
-Do not point database tests at the development project. Put the dedicated test project's PostgreSQL connection URI in `backend/.env.test` using `backend/.env.test.example` as a template. Do not commit that file or share its value in chat.
+Do not point database tests at the development project. This computer has no IPv6 route, while the project's direct database hostname resolves only to IPv6. Use the test project's Session Pooler URI so the connection works over IPv4. Put that URI in `SUPABASE_TEST_DB_URL` in `backend/.env.test` using `backend/.env.test.example` as a template. Do not commit that file or share its value in chat.
 
 The schema checks are in `supabase/tests/phase3_schema.sql`. They require the `pgtap` extension and must run against the test project after applying the migrations. The test project may be reset between runs because it contains test data only.
 
-To obtain the connection URI, open the test project's database settings and copy its URI connection string. Replace its password placeholder locally, save it as `SUPABASE_TEST_DB_URL` in `backend/.env.test`, then apply the migrations to the test project with the Supabase CLI. Run `supabase/tests/phase3_schema.sql` in that test project's SQL editor and confirm all 11 checks pass before applying the migrations to the development project.
+To obtain the connection URI, open the test project's database connection settings, choose the Session Pooler, and copy its URI connection string. Save it as `SUPABASE_TEST_DB_URL` in `backend/.env.test`, then apply the migrations to the test project with the Supabase CLI. Run `supabase/tests/phase3_schema.sql` in that test project's SQL editor and confirm all 11 checks pass before applying the migrations to the development project.
