@@ -20,8 +20,16 @@ Configure Supabase Auth to use `public.custom_access_token_hook` as the Custom A
 
 ## Test database
 
-Do not point database tests at the development project. This computer has no IPv6 route, while the project's direct database hostname resolves only to IPv6. Use the test project's Session Pooler URI so the connection works over IPv4. Put that URI in `SUPABASE_TEST_DB_URL` in `backend/.env.test` using `backend/.env.test.example` as a template. Do not commit that file or share its value in chat.
+Do not point database tests at the development project. This computer has no IPv6 route, while the project's direct database hostname resolves only to IPv6. Use the test project's Session Pooler URI so the connection works over IPv4. The test project is in `eu-west-1`; its Session Pooler host is `aws-1-eu-west-1.pooler.supabase.com`. Put the URI in `SUPABASE_TEST_DB_URL` in `backend/.env.test` using `backend/.env.test.example` as a template. Do not commit that file or share its value in chat.
 
-The schema checks are in `supabase/tests/phase3_schema.sql`. They require the `pgtap` extension and must run against the test project after applying the migrations. The test project may be reset between runs because it contains test data only.
+The database checks are in `supabase/tests/phase3_schema.sql`. They require the `pgtap` extension and run inside a transaction that rolls back its test users, room, scan, and audit event. They cover RLS, role claims, QR token access, idempotent scan recording, assignment enforcement, future timestamps, append-only audit behavior, and tamper detection. All 29 checks passed against the test project.
 
-To obtain the connection URI, open the test project's database connection settings, choose the Session Pooler, and copy its URI connection string. Save it as `SUPABASE_TEST_DB_URL` in `backend/.env.test`, then apply the migrations to the test project with the Supabase CLI. Run `supabase/tests/phase3_schema.sql` in that test project's SQL editor and confirm all 11 checks pass before applying the migrations to the development project.
+The test project is in `eu-west-1`; its Session Pooler host is `aws-1-eu-west-1.pooler.supabase.com`. The checked-in example includes its host and username but no password. Keep the full test URI in the ignored `backend/.env.test` file. The development URI template is in `backend/.env.example`.
+
+To run the database checks from the repository root in PowerShell:
+
+```powershell
+$entry = Get-Content backend/.env.test | Select-Object -First 1
+$dbUrl = $entry.Substring('SUPABASE_TEST_DB_URL='.Length)
+psql $dbUrl -X -v ON_ERROR_STOP=1 -f backend/supabase/tests/phase3_schema.sql
+```
