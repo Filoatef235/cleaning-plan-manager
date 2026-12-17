@@ -1,0 +1,35 @@
+@import 'tailwindcss';
+
+:root {
+  color: #24313a;
+  background: #f7f5f0;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+.app-shell {
+  display: grid;
+  min-height: 100vh;
+  place-content: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+.app-shell h1 {
+  margin: 0;
+  color: #0f4c5c;
+  font-size: 2rem;
+}
+
+.app-shell p {
+  margin: 0;
+  color: #52636a;
+}

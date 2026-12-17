@@ -1,0 +1,32 @@
+{
+  "name": "cleaning-plan-manager",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "workspaces": [
+    "mobile",
+    "backend",
+    "dashboard"
+  ],
+  "scripts": {
+    "dev:mobile": "npm run start --workspace @cleaning-plan/mobile",
+    "dev:backend": "npm run dev --workspace @cleaning-plan/backend",
+    "dev:dashboard": "npm run dev --workspace @cleaning-plan/dashboard",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "10.17.0",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0"
+  }
+}
