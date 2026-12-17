@@ -24,12 +24,12 @@ Do not point database tests at the development project. This computer has no IPv
 
 The database checks are in `supabase/tests/phase3_schema.sql`. They require the `pgtap` extension and run inside a transaction that rolls back its test users, room, scan, and audit event. They cover RLS, role claims, QR token access, idempotent scan recording, assignment enforcement, future timestamps, append-only audit behavior, and tamper detection. All 29 checks passed against the test project.
 
-The test project is in `eu-west-1`; its Session Pooler host is `aws-1-eu-west-1.pooler.supabase.com`. The checked-in example includes its host and username but no password. Keep the full test URI in the ignored `backend/.env.test` file. The development URI template is in `backend/.env.example`.
+The test project is in `eu-west-1`; its Session Pooler host is `aws-1-eu-west-1.pooler.supabase.com`. The checked-in example includes its host and username but no password. Keep the full test URI in the ignored `backend/.env.test` file, and percent-encode special characters in the password portion of the URI. The development URI template is in `backend/.env.example`.
 
 To run the database checks from the repository root in PowerShell:
 
 ```powershell
 $entry = Get-Content backend/.env.test | Select-Object -First 1
 $dbUrl = $entry.Substring('SUPABASE_TEST_DB_URL='.Length)
-psql $dbUrl -X -v ON_ERROR_STOP=1 -f backend/supabase/tests/phase3_schema.sql
+& 'C:\Program Files\PostgreSQL\17\bin\psql.exe' $dbUrl -X -v ON_ERROR_STOP=1 -f backend/supabase/tests/phase3_schema.sql
 ```
