@@ -6,6 +6,11 @@ import { SQLiteScanQueueStore } from '../lib/sqlite-scan-queue';
 import { useAuth } from '../providers/AuthProvider';
 
 const queue = new ScanQueue(new SQLiteScanQueueStore());
+const queueListeners = new Set<() => void>();
+
+function notifyQueueChanged() {
+  for (const listener of queueListeners) listener();
+}
 
 type SyncPayload = { results: Array<{ scan_id: string; status: 'created' | 'duplicate' | 'rejected'; error?: { message: string } }> };
 
@@ -22,9 +27,14 @@ export function useOfflineSync() {
   const [syncing, setSyncing] = useState(false);
   const lock = useRef(false);
 
-  const refreshItems = useCallback(async () => {
+  const loadItems = useCallback(async () => {
     setItems(await queue.list());
   }, []);
+
+  const refreshItems = useCallback(async () => {
+    await loadItems();
+    notifyQueueChanged();
+  }, [loadItems]);
 
   const syncNow = useCallback(async (force = false) => {
     if (!session?.access_token || lock.current || !connected) return;
@@ -63,12 +73,17 @@ export function useOfflineSync() {
   }, [connected, refreshItems, request, session, uploadPhoto]);
 
   useEffect(() => {
+    const updateItems = () => { void loadItems(); };
+    queueListeners.add(updateItems);
     void refreshItems();
     const unsubscribe = NetInfo.addEventListener((state) => {
       setConnected(state.isConnected === true && state.isInternetReachable !== false);
     });
-    return unsubscribe;
-  }, [refreshItems]);
+    return () => {
+      queueListeners.delete(updateItems);
+      unsubscribe();
+    };
+  }, [loadItems, refreshItems]);
 
   useEffect(() => {
     if (connected && items.some((item) => item.status === 'pending' && item.retry_at <= Date.now())) void syncNow();
