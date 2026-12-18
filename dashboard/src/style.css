@@ -553,10 +553,10 @@ html { scroll-behavior: smooth; }
 
 @media print {
   @page { size: A4; margin: 12mm; }
-  body { background: white; }
-  body * { visibility: hidden !important; }
+  html, body { min-height: 0 !important; margin: 0 !important; overflow: visible !important; background: white !important; }
+  body > :not(.print-sheet) { display: none !important; }
+  body > .print-sheet { position: static !important; display: grid !important; width: 100% !important; grid-template-columns: repeat(2,minmax(0,1fr)); align-content: start; gap: 9mm; padding: 2mm; color: #1e3035; background: white; }
   .print-sheet, .print-sheet * { visibility: visible !important; }
-  .print-sheet { position: absolute !important; inset: 0 auto auto 0 !important; display: grid !important; width: 100% !important; grid-template-columns: repeat(2,1fr); gap: 9mm; padding: 2mm; }
   .print-qr-card { display: flex; min-height: 115mm; flex-direction: column; align-items: center; justify-content: center; padding: 10mm; border: 1px solid #d5dfdb; border-radius: 4mm; text-align: center; break-inside: avoid; }
   .print-qr-card h2 { margin: 8mm 0 2mm; color: #1e3035; font-size: 17pt; }
   .print-qr-card p { margin: 0; color: #647775; font-size: 10pt; }
