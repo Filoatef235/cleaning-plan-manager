@@ -26,13 +26,13 @@ export function useOfflineSync() {
     setItems(await queue.list());
   }, []);
 
-  const syncNow = useCallback(async () => {
+  const syncNow = useCallback(async (force = false) => {
     if (!session?.access_token || lock.current || !connected) return;
     lock.current = true;
     setSyncing(true);
     try {
       const now = Date.now();
-      const ready = (await queue.list()).filter((item) => item.status === 'pending' && item.retry_at <= now);
+      const ready = (await queue.list()).filter((item) => item.status === 'pending' && (force || item.retry_at <= now));
       if (ready.length) {
         try {
           const response = await request<SyncPayload>('/scans/sync', {

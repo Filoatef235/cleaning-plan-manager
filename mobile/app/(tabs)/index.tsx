@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { Badge } from '../../src/components/Badge';
 import { Button } from '../../src/components/Button';
 import { EmptyState, ErrorState, Skeleton } from '../../src/components/States';
@@ -16,7 +17,7 @@ const filters = ['all', 'due', 'done', 'overdue'] as const;
 
 export default function RoomsScreen() {
   const { request } = useAuth();
-  const { pendingCount, connected, syncing, syncNow } = useOfflineSync();
+  const { pendingCount, connected, syncing, syncNow, refreshItems } = useOfflineSync();
   const [rooms, setRooms] = useState<AssignedRoom[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -32,19 +33,28 @@ export default function RoomsScreen() {
     finally { setLoading(false); setRefreshing(false); }
   }, [request]);
 
-  useEffect(() => { void load(); }, [load]);
+  useFocusEffect(useCallback(() => {
+    void load();
+    void refreshItems();
+  }, [load, refreshItems]));
+
+  const syncAndReload = useCallback(async () => {
+    await syncNow(true);
+    await load();
+    await refreshItems();
+  }, [load, refreshItems, syncNow]);
 
   const floors = useMemo(() => ['all', ...new Set(rooms.map((room) => String(room.floor)))], [rooms]);
   const filtered = useMemo(() => rooms.filter((room) => room.name.toLowerCase().includes(query.toLowerCase()) && (floor === 'all' || String(room.floor) === floor) && (status === 'all' || room.status === status)), [floor, query, rooms, status]);
 
   return <Screen title="Today’s rooms" eyebrow="Your cleaning plan" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={colors.teal} />}>
     <Surface style={styles.summary}><View style={styles.summaryText}><Text style={styles.summaryLabel}>TODAY</Text><Text style={styles.summaryTitle}>{rooms.length} assigned {rooms.length === 1 ? 'room' : 'rooms'}</Text></View><View style={[styles.connection, { backgroundColor: connected ? colors.greenSoft : colors.amberSoft }]}><View style={[styles.dot, { backgroundColor: connected ? colors.green : colors.amber }]} /><Text style={styles.connectionText}>{connected ? 'Online' : 'Offline'}</Text></View></Surface>
-    {pendingCount > 0 ? <Pressable accessibilityRole="button" onPress={() => void syncNow()} style={styles.pending}><View><Text style={styles.pendingTitle}>{pendingCount} scan{pendingCount === 1 ? '' : 's'} waiting to sync</Text><Text style={styles.pendingDetail}>{connected ? 'Tap to sync now' : 'They’ll sync when you reconnect'}</Text></View>{syncing ? <ActivityIndicator color={colors.teal} /> : <Text style={styles.pendingArrow}>→</Text>}</Pressable> : null}
+    {pendingCount > 0 ? <Pressable accessibilityRole="button" onPress={() => void syncAndReload()} style={styles.pending}><View><Text style={styles.pendingTitle}>{pendingCount} scan{pendingCount === 1 ? '' : 's'} waiting to sync</Text><Text style={styles.pendingDetail}>{connected ? 'Tap to sync now' : 'They’ll sync when you reconnect'}</Text></View>{syncing ? <ActivityIndicator color={colors.teal} /> : <Text style={styles.pendingArrow}>→</Text>}</Pressable> : null}
     <TextField label="Search rooms" value={query} onChangeText={setQuery} placeholder="Try a room name" autoCapitalize="none" />
     {floors.length > 1 ? <View style={styles.chipRow}>{floors.map((value) => <Choice key={value} label={value === 'all' ? 'All floors' : `Floor ${value}`} selected={floor === value} onPress={() => setFloor(value)} />)}</View> : null}
     <View style={styles.chipRow}>{filters.map((value) => <Choice key={value} label={value[0].toUpperCase() + value.slice(1)} selected={status === value} onPress={() => setStatus(value)} />)}</View>
     {loading ? <View style={styles.list}>{[1, 2, 3].map((n) => <Skeleton key={n} height={118} />)}</View> : error ? <ErrorState message={error} onRetry={() => { setLoading(true); void load(); }} /> : filtered.length === 0 ? <EmptyState title={rooms.length ? 'No rooms match those filters' : 'No rooms assigned today'} detail={rooms.length ? 'Change the search or filters to see your plan.' : 'Your manager will assign rooms when the schedule is ready.'} action={rooms.length ? { label: 'Clear filters', onPress: () => { setQuery(''); setFloor('all'); setStatus('all'); } } : undefined} /> : <View style={styles.list}>{filtered.map((room) => <RoomCard key={room.schedule_id} room={room} />)}</View>}
-    {pendingCount > 0 ? <Button title={syncing ? 'Syncing scans…' : 'Sync pending scans'} variant="secondary" loading={syncing} disabled={!connected} onPress={() => void syncNow()} /> : null}
+    {pendingCount > 0 ? <Button title={syncing ? 'Syncing scans…' : 'Sync pending scans'} variant="secondary" loading={syncing} disabled={!connected} onPress={() => void syncAndReload()} /> : null}
   </Screen>;
 }
 
