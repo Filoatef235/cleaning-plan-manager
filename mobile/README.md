@@ -4,7 +4,7 @@ The mobile client is an Expo application using React Native and TypeScript.
 
 ## Setup
 
-From this folder, run `npm install --workspaces=false`. Copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_URL` to the backend address reachable from the phone. The current LAN address is `http://192.168.1.2:3000`.
+From this folder, run `npm install --workspaces=false`. Copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_URL` to the backend address reachable from the phone. The active Wi-Fi address on the development computer is `http://192.168.1.3:3000`.
 
 ## Start
 
