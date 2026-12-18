@@ -33,6 +33,8 @@ export default function HistoryScreen() {
   }, [request]);
 
   useEffect(() => { void load(); void refreshItems(); }, [load, refreshItems]);
+  const pendingVersion = JSON.stringify(pending.map((item) => [item.scan_id, item.status, item.attempts, item.error_message]));
+  useEffect(() => { void load(); }, [load, pendingVersion]);
   const pendingOrdered = [...pending].sort((a, b) => b.scanned_at.localeCompare(a.scanned_at));
 
   return <Screen title="Scan history" eyebrow="Your activity" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); void refreshItems(); }} tintColor={colors.teal} />}>
