@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { z } from 'zod';
-import { apiRequest, ApiError } from '../lib/api';
+import { apiRequest, apiUploadFile, ApiError } from '../lib/api';
 import type { AuthSession, Profile } from '../lib/models';
 import { clearSession, loadSession, saveSession } from '../lib/session-store';
 
@@ -18,6 +18,7 @@ type AuthContextValue = {
   forgotPassword: (email: string) => Promise<void>;
   logout: () => Promise<void>;
   request: <T>(path: string, options?: RequestInput) => Promise<T>;
+  uploadPhoto: (path: string, uri: string, mimeType: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -78,6 +79,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       current = await refresh(current);
       try {
         return await apiRequest<T>(path, { ...options, token: current.access_token });
+      } catch (retryError) {
+        if (retryError instanceof ApiError && retryError.statusCode === 401) await logout();
+        throw retryError;
+      }
+    }
+  }, [logout, refresh]);
+
+  const uploadPhoto = useCallback(async (path: string, uri: string, mimeType: string): Promise<void> => {
+    let current = sessionRef.current;
+    if (!current?.access_token || !current.refresh_token) throw new ApiError(401, 'Unauthorized', 'Please sign in to continue.');
+    const expiry = sessionExpiry(current);
+    if (expiry && expiry <= Math.floor(Date.now() / 1000) + 45) current = await refresh(current);
+    try {
+      await apiUploadFile(path, uri, current.access_token!, mimeType);
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.statusCode !== 401) throw error;
+      current = await refresh(current);
+      try {
+        await apiUploadFile(path, uri, current.access_token!, mimeType);
       } catch (retryError) {
         if (retryError instanceof ApiError && retryError.statusCode === 401) await logout();
         throw retryError;
@@ -149,7 +169,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [loading, logout, refresh, session]);
 
-  const value = useMemo(() => ({ session, profile, loading, signIn, register, forgotPassword, logout, request }), [session, profile, loading, signIn, register, forgotPassword, logout, request]);
+  const value = useMemo(() => ({ session, profile, loading, signIn, register, forgotPassword, logout, request, uploadPhoto }), [session, profile, loading, signIn, register, forgotPassword, logout, request, uploadPhoto]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

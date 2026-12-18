@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import NetInfo from '@react-native-community/netinfo';
-import { apiRequest } from '../lib/api';
 import type { QueuedScan } from '../lib/models';
 import { ScanQueue } from '../lib/scan-queue';
 import { SQLiteScanQueueStore } from '../lib/sqlite-scan-queue';
@@ -10,16 +9,14 @@ const queue = new ScanQueue(new SQLiteScanQueueStore());
 
 type SyncPayload = { results: Array<{ scan_id: string; status: 'created' | 'duplicate' | 'rejected'; error?: { message: string } }> };
 
-async function uploadPhoto(scan: QueuedScan, uri: string, request: ReturnType<typeof useAuth>['request']): Promise<void> {
+async function uploadScanPhoto(scan: QueuedScan, uri: string, uploadPhoto: ReturnType<typeof useAuth>['uploadPhoto']): Promise<void> {
   const extension = uri.split('.').pop()?.toLowerCase() ?? 'jpg';
   const mimeType = extension === 'png' ? 'image/png' : extension === 'webp' ? 'image/webp' : 'image/jpeg';
-  const form = new FormData();
-  form.append('photo', { uri, name: `${scan.scan_id}.${extension}`, type: mimeType } as unknown as Blob);
-  await request(`/scans/${scan.scan_id}/photo`, { method: 'POST', body: form });
+  await uploadPhoto(`/scans/${scan.scan_id}/photo`, uri, mimeType);
 }
 
 export function useOfflineSync() {
-  const { request, session } = useAuth();
+  const { request, session, uploadPhoto } = useAuth();
   const [items, setItems] = useState<QueuedScan[]>([]);
   const [connected, setConnected] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -49,7 +46,7 @@ export function useOfflineSync() {
               await queue.complete(result.scan_id, { status: 'rejected', message: result.error?.message ?? 'This scan needs attention.' }, async () => undefined);
             } else {
               await queue.complete(result.scan_id, { status: result.status }, async (uri) => {
-                await uploadPhoto(item, uri, request);
+                await uploadScanPhoto(item, uri, uploadPhoto);
               });
             }
           }
@@ -63,7 +60,7 @@ export function useOfflineSync() {
       lock.current = false;
       setSyncing(false);
     }
-  }, [connected, refreshItems, request, session]);
+  }, [connected, refreshItems, request, session, uploadPhoto]);
 
   useEffect(() => {
     void refreshItems();
