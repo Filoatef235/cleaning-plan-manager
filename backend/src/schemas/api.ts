@@ -100,6 +100,7 @@ export const overdueQuerySchema = z.object({
 export const proofQuerySchema = z.object({
   format: z.enum(['csv', 'pdf']),
   room_id: uuid.optional(),
+  staff_id: uuid.optional(),
   from: z.iso.datetime({ offset: true }).optional(),
   to: z.iso.datetime({ offset: true }).optional(),
 }).strict().refine((query) => !query.from || !query.to || query.from <= query.to, 'The from value must be before to.');

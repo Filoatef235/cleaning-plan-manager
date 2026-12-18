@@ -103,6 +103,7 @@ export interface ApiRepository {
   createRoom(input: { name: string; floor: number; qrToken: string }): Promise<Room>;
   updateRoom(roomId: string, input: RoomPatch): Promise<Room | null>;
   listStaff(): Promise<Profile[]>;
+  listSchedules(): Promise<Schedule[]>;
   listMyRoomSchedules(userId: string, date: string): Promise<ScheduleForStatus[]>;
   createSchedule(input: Omit<Schedule, 'id' | 'is_active'>): Promise<Schedule>;
   getSchedule(scheduleId: string): Promise<Schedule | null>;
@@ -113,7 +114,7 @@ export interface ApiRepository {
   listMyScans(userId: string, page: number, limit: number): Promise<Page<ScanWithDetails>>;
   listScans(filters: { room_id?: string | undefined; staff_id?: string | undefined; from?: string | undefined; to?: string | undefined; page: number; limit: number }): Promise<Page<ScanWithDetails>>;
   listOverdueSchedules(date: string): Promise<ScheduleForStatus[]>;
-  listProofScans(filters: { room_id?: string | undefined; from?: string | undefined; to?: string | undefined }): Promise<ScanWithDetails[]>;
+  listProofScans(filters: { room_id?: string | undefined; staff_id?: string | undefined; from?: string | undefined; to?: string | undefined }): Promise<ScanWithDetails[]>;
   listAuditEntries(): Promise<AuditEntry[]>;
 }
 

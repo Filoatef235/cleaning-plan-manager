@@ -77,6 +77,10 @@ class MemoryRepository implements ApiRepository {
     return [staffProfile];
   }
 
+  async listSchedules(): Promise<Schedule[]> {
+    return this.schedules;
+  }
+
   async listMyRoomSchedules(userId: string): Promise<ScheduleForStatus[]> {
     return this.schedules.filter((schedule) => schedule.assigned_to === userId && schedule.is_active).map((schedule) => {
       const room = this.rooms.find((item) => item.id === schedule.room_id)!;
@@ -479,6 +483,8 @@ describe('admin reporting routes', () => {
   it('requires admin access on every admin route', async () => {
     const routes = [
       { method: 'GET' as const, url: '/rooms' },
+      { method: 'GET' as const, url: '/staff' },
+      { method: 'GET' as const, url: '/schedules' },
       { method: 'POST' as const, url: '/rooms', payload: { name: 'New room', floor: 1 } },
       { method: 'PATCH' as const, url: `/rooms/${roomId}`, payload: { name: 'Changed' } },
       { method: 'POST' as const, url: `/rooms/${roomId}/schedules`, payload: { assigned_to: staffId, frequency: 'daily', days_of_week: null, window_start: '08:00', window_end: '10:00' } },

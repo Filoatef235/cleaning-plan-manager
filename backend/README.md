@@ -45,6 +45,8 @@ The seeded test account emails and passwords are available in the ignored local 
 | `GET /auth/me` | Signed in | Returns the current profile and role. |
 | `GET /rooms/my` | Staff | Returns active assigned rooms scheduled for today with a computed `due`, `done`, or `overdue` status. |
 | `GET /rooms` | Admin | Lists rooms including their QR tokens. |
+| `GET /staff` | Admin | Lists staff profiles for schedule assignment. |
+| `GET /schedules` | Admin | Lists room cleaning schedules for dashboard management. |
 | `POST /rooms` | Admin | Creates a room with a 256-bit URL-safe QR token. |
 | `PATCH /rooms/:id` | Admin | Updates room fields and can regenerate the QR token. |
 | `POST /rooms/:roomId/schedules` | Admin | Adds a daily, weekly, or custom schedule and assigns a staff profile. |

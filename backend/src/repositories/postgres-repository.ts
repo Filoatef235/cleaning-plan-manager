@@ -60,6 +60,15 @@ export class PostgresRepository implements ApiRepository {
     return result.rows;
   }
 
+  async listSchedules(): Promise<Schedule[]> {
+    const result = await this.pool.query<Schedule>(
+      `select id, room_id, assigned_to, frequency, days_of_week,
+              window_start::text as window_start, window_end::text as window_end, is_active
+       from public.cleaning_schedules order by room_id, window_start, id`,
+    );
+    return result.rows;
+  }
+
   async listMyRoomSchedules(userId: string, date: string): Promise<ScheduleForStatus[]> {
     const result = await this.pool.query<ScheduleForStatus>(
       `select rooms.id as room_id, rooms.name as room_name, rooms.floor,
@@ -257,10 +266,11 @@ export class PostgresRepository implements ApiRepository {
     return result.rows;
   }
 
-  async listProofScans(filters: { room_id?: string; from?: string; to?: string }): Promise<ScanWithDetails[]> {
+  async listProofScans(filters: { room_id?: string; staff_id?: string; from?: string; to?: string }): Promise<ScanWithDetails[]> {
     const values: unknown[] = [];
     const conditions: string[] = [];
     if (filters.room_id) { values.push(filters.room_id); conditions.push(`scans.room_id = $${values.length}`); }
+    if (filters.staff_id) { values.push(filters.staff_id); conditions.push(`scans.user_id = $${values.length}`); }
     if (filters.from) { values.push(filters.from); conditions.push(`scans.scanned_at >= $${values.length}`); }
     if (filters.to) { values.push(filters.to); conditions.push(`scans.scanned_at <= $${values.length}`); }
     const where = conditions.length ? `where ${conditions.join(' and ')}` : '';

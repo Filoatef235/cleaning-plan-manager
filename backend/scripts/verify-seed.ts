@@ -1,10 +1,10 @@
 import 'dotenv/config';
 
-const baseUrl = `http://localhost:${process.env.PORT ?? '3000'}`;
-const adminEmail = process.env.SEED_ADMIN_EMAIL;
-const adminPassword = process.env.SEED_ADMIN_PASSWORD;
-const staffEmail = process.env.SEED_STAFF_EMAIL;
-const staffPassword = process.env.SEED_STAFF_PASSWORD;
+const baseUrl = `http://localhost:${process.env['PORT'] ?? '3000'}`;
+const adminEmail = process.env['SEED_ADMIN_EMAIL'];
+const adminPassword = process.env['SEED_ADMIN_PASSWORD'];
+const staffEmail = process.env['SEED_STAFF_EMAIL'];
+const staffPassword = process.env['SEED_STAFF_PASSWORD'];
 
 if (!adminEmail || !adminPassword || !staffEmail || !staffPassword) throw new Error('Seed credentials are required in backend/.env.');
 
@@ -39,7 +39,7 @@ async function main() {
     json<{ valid: boolean; checked: number }>('/audit/verify', adminToken),
   ]);
 
-  const date = new Intl.DateTimeFormat('en-CA', { timeZone: process.env.BUSINESS_TIME_ZONE ?? 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() - 24 * 60 * 60 * 1000));
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: process.env['BUSINESS_TIME_ZONE'] ?? 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() - 24 * 60 * 60 * 1000));
   const overdue = await json<{ items: Array<{ room_id: string }>; total: number }>(`/reports/overdue?date=${date}`, adminToken);
   const failures: string[] = [];
   if (rooms.rooms.length < 10) failures.push(`Expected at least 10 rooms, received ${rooms.rooms.length}.`);

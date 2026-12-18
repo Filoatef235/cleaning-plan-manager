@@ -4,10 +4,10 @@ import { Pool } from 'pg';
 import { parseEnvironment } from '../src/config/env.js';
 
 const config = parseEnvironment(process.env);
-const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
-const adminPassword = process.env.SEED_ADMIN_PASSWORD;
-const staffEmail = process.env.SEED_STAFF_EMAIL?.trim().toLowerCase();
-const staffPassword = process.env.SEED_STAFF_PASSWORD;
+const adminEmail = process.env['SEED_ADMIN_EMAIL']?.trim().toLowerCase();
+const adminPassword = process.env['SEED_ADMIN_PASSWORD'];
+const staffEmail = process.env['SEED_STAFF_EMAIL']?.trim().toLowerCase();
+const staffPassword = process.env['SEED_STAFF_PASSWORD'];
 
 if (!adminEmail || !adminPassword || !staffEmail || !staffPassword) {
   throw new Error('Set SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD, SEED_STAFF_EMAIL, and SEED_STAFF_PASSWORD in backend/.env before seeding.');
@@ -30,7 +30,7 @@ function deterministicUuid(value: string): string {
 function businessDate(date: Date): string {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: config.BUSINESS_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${values.year}-${values.month}-${values.day}`;
+  return `${values['year']}-${values['month']}-${values['day']}`;
 }
 
 function shiftDate(date: string, amount: number): string {
@@ -78,7 +78,7 @@ const roomDefinitions = [
 ];
 
 async function main() {
-  const adminId = await ensureAccount(adminEmail!, adminPassword!, 'Demo Administrator', 'admin');
+  await ensureAccount(adminEmail!, adminPassword!, 'Demo Administrator', 'admin');
   const staffId = await ensureAccount(staffEmail!, staffPassword!, 'Demo Staff', 'staff');
   const rooms: Array<{ id: string; qr_token: string; name: string; floor: number }> = [];
 
