@@ -35,7 +35,7 @@ async function main() {
   const [rooms, staffRooms, staffScans, audit] = await Promise.all([
     json<{ rooms: Array<{ id: string }> }>('/rooms', adminToken),
     json<{ rooms: Array<{ id: string }> }>('/rooms/my', staffToken),
-    json<{ items: unknown[]; total: number }>('/scans/my?page=1&limit=100', staffToken),
+    json<{ items: Array<{ scanned_at: string; synced_at: string }>; total: number }>('/scans/my?page=1&limit=100', staffToken),
     json<{ valid: boolean; checked: number }>('/audit/verify', adminToken),
   ]);
 
@@ -45,6 +45,7 @@ async function main() {
   if (rooms.rooms.length < 10) failures.push(`Expected at least 10 rooms, received ${rooms.rooms.length}.`);
   if (staffRooms.rooms.length !== 10) failures.push(`Expected 10 assigned rooms, received ${staffRooms.rooms.length}.`);
   if (staffScans.total < 69) failures.push(`Expected at least 69 scans for the seeded week, received ${staffScans.total}.`);
+  if (staffScans.items.some((scan) => !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(scan.scanned_at) || !Number.isFinite(Date.parse(scan.scanned_at)) || !Number.isFinite(Date.parse(scan.synced_at)))) failures.push('A scan timestamp was not returned as a valid ISO date.');
   if (overdue.total !== 1) failures.push(`Expected exactly one missed cleaning for ${date}, received ${overdue.total}.`);
   if (!audit.valid || audit.checked < 69) failures.push(`Audit verification failed or checked too few entries (${audit.checked}, broken at ${'brokenAt' in audit ? audit.brokenAt : 'unknown'}).`);
   if (failures.length) throw new Error(failures.join(' '));

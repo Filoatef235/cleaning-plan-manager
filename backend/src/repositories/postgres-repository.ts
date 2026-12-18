@@ -132,7 +132,10 @@ export class PostgresRepository implements ApiRepository {
       await client.query('select pg_advisory_xact_lock(1262637391, 1)');
       const previous = await client.query<{ id: string }>('select id from public.scans where id = $1', [input.scan_id]);
       const result = await client.query<Scan>(
-        'select id, room_id, user_id, scanned_at::text as scanned_at, synced_at::text as synced_at, checklist, photo_url from public.record_scan($1, $2, $3, $4, $5)',
+        `select id, room_id, user_id,
+                to_char(scanned_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as scanned_at,
+                to_char(synced_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as synced_at,
+                checklist, photo_url from public.record_scan($1, $2, $3, $4, $5)`,
         [input.scan_id, input.qr_token, userId, input.scanned_at, input.checklist === undefined ? null : JSON.stringify(input.checklist)],
       );
       const scan = result.rows[0]!;
@@ -152,7 +155,10 @@ export class PostgresRepository implements ApiRepository {
 
   async getScan(scanId: string): Promise<Scan | null> {
     const result = await this.pool.query<Scan>(
-      'select id, room_id, user_id, scanned_at::text as scanned_at, synced_at::text as synced_at, checklist, photo_url from public.scans where id = $1',
+      `select id, room_id, user_id,
+              to_char(scanned_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as scanned_at,
+              to_char(synced_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as synced_at,
+              checklist, photo_url from public.scans where id = $1`,
       [scanId],
     );
     return result.rows[0] ?? null;
@@ -160,7 +166,10 @@ export class PostgresRepository implements ApiRepository {
 
   async updateScanPhoto(scanId: string, photoPath: string): Promise<Scan | null> {
     const result = await this.pool.query<Scan>(
-      'update public.scans set photo_url = $2 where id = $1 returning id, room_id, user_id, scanned_at::text as scanned_at, synced_at::text as synced_at, checklist, photo_url',
+      `update public.scans set photo_url = $2 where id = $1 returning id, room_id, user_id,
+              to_char(scanned_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as scanned_at,
+              to_char(synced_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as synced_at,
+              checklist, photo_url`,
       [scanId, photoPath],
     );
     return result.rows[0] ?? null;
@@ -171,8 +180,10 @@ export class PostgresRepository implements ApiRepository {
     const [count, result] = await Promise.all([
       this.pool.query<{ total: string }>('select count(*)::text as total from public.scans where user_id = $1', [userId]),
       this.pool.query<ScanWithDetails>(
-      `select scans.id, scans.room_id, scans.user_id, scans.scanned_at::text as scanned_at,
-              scans.synced_at::text as synced_at, scans.checklist, scans.photo_url,
+      `select scans.id, scans.room_id, scans.user_id,
+              to_char(scans.scanned_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as scanned_at,
+              to_char(scans.synced_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as synced_at,
+              scans.checklist, scans.photo_url,
               rooms.name as room_name, rooms.floor, profiles.name as staff_name,
               null::text as staff_email, audit.hash as audit_hash
        from public.scans as scans
@@ -202,8 +213,10 @@ export class PostgresRepository implements ApiRepository {
     const total = Number(count.rows[0]?.total ?? 0);
     values.push(filters.limit, (filters.page - 1) * filters.limit);
     const result = await this.pool.query<ScanWithDetails>(
-      `select scans.id, scans.room_id, scans.user_id, scans.scanned_at::text as scanned_at,
-              scans.synced_at::text as synced_at, scans.checklist, scans.photo_url,
+      `select scans.id, scans.room_id, scans.user_id,
+              to_char(scans.scanned_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as scanned_at,
+              to_char(scans.synced_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as synced_at,
+              scans.checklist, scans.photo_url,
               rooms.name as room_name, rooms.floor, profiles.name as staff_name,
               auth_users.email as staff_email, audit.hash as audit_hash
        from public.scans as scans
@@ -252,8 +265,10 @@ export class PostgresRepository implements ApiRepository {
     if (filters.to) { values.push(filters.to); conditions.push(`scans.scanned_at <= $${values.length}`); }
     const where = conditions.length ? `where ${conditions.join(' and ')}` : '';
     const result = await this.pool.query<ScanWithDetails>(
-      `select scans.id, scans.room_id, scans.user_id, scans.scanned_at::text as scanned_at,
-              scans.synced_at::text as synced_at, scans.checklist, scans.photo_url,
+      `select scans.id, scans.room_id, scans.user_id,
+              to_char(scans.scanned_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as scanned_at,
+              to_char(scans.synced_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as synced_at,
+              scans.checklist, scans.photo_url,
               rooms.name as room_name, rooms.floor, profiles.name as staff_name,
               auth_users.email as staff_email, audit.hash as audit_hash
        from public.scans as scans
