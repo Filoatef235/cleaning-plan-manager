@@ -3,6 +3,7 @@ import type { Environment } from './env.js';
 import { PostgresRepository } from '../repositories/postgres-repository.js';
 import { SupabaseGateway } from '../plugins/supabase.js';
 import type { ApiDependencies } from '../services/contracts.js';
+import { PushNotificationService } from '../services/push-notification-service.js';
 
 function postgresConnectionString(uri: string): string {
   const parsed = new URL(uri);
@@ -20,6 +21,7 @@ export function createRuntimeDependencies(config: Environment): ApiDependencies 
     idleTimeoutMillis: 10000,
   });
   const gateway = new SupabaseGateway(config);
+  const pushNotifications = new PushNotificationService(pool, config.BUSINESS_TIME_ZONE);
   const photoStorage = {
     upload: async (path: string, data: Buffer, contentType: string) => gateway.upload(path, data, contentType),
     createSignedUrl: async (path: string) => gateway.createSignedUrl(path),
@@ -29,6 +31,7 @@ export function createRuntimeDependencies(config: Environment): ApiDependencies 
     repository: new PostgresRepository(pool, config.BUSINESS_TIME_ZONE),
     auth: gateway,
     photoStorage,
+    pushNotifications,
     close: async () => pool.end(),
   };
 }

@@ -10,6 +10,7 @@
       "expo-router",
       ["expo-camera", {"cameraPermission": "Allow Cleaning Plan Manager to scan room QR codes."}],
       ["expo-image-picker", {"photosPermission": "Allow Cleaning Plan Manager to attach a cleaning photo."}],
+      ["expo-notifications", {"defaultChannel": "overdue"}],
       "expo-secure-store"
     ],
     "experiments": {"typedRoutes": true},

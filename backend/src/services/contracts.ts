@@ -100,11 +100,13 @@ export interface ApiRepository {
   getProfile(userId: string): Promise<Profile | null>;
   listRooms(): Promise<Room[]>;
   getRoom(roomId: string): Promise<Room | null>;
+  getRoomByQrToken(qrToken: string): Promise<Room | null>;
   createRoom(input: { name: string; floor: number; qrToken: string }): Promise<Room>;
   updateRoom(roomId: string, input: RoomPatch): Promise<Room | null>;
   listStaff(): Promise<Profile[]>;
   listSchedules(): Promise<Schedule[]>;
   listMyRoomSchedules(userId: string, date: string): Promise<ScheduleForStatus[]>;
+  hasExactActiveSchedule(schedule: Omit<Schedule, 'id' | 'is_active'>, excludingId?: string): Promise<boolean>;
   createSchedule(input: Omit<Schedule, 'id' | 'is_active'>): Promise<Schedule>;
   getSchedule(scheduleId: string): Promise<Schedule | null>;
   updateSchedule(scheduleId: string, input: SchedulePatch): Promise<Schedule | null>;
@@ -138,4 +140,11 @@ export type ApiDependencies = {
   photoStorage: PhotoStorage;
   clock?: (() => Date) | undefined;
   close?: () => Promise<void>;
+  pushNotifications?: {
+    registerDevice(userId: string, input: { device_id: string; expo_push_token: string; platform: 'android' | 'ios' }): Promise<void>;
+    removeDevice(userId: string, deviceId: string): Promise<void>;
+    sendOverdue(): Promise<{ queued: number; sent: number; failed: number }>;
+    checkReceipts(): Promise<void>;
+    close?(): void;
+  };
 };

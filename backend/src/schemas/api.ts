@@ -22,6 +22,13 @@ export const refreshBodySchema = z.object({ refresh_token: z.string().min(1).max
 
 export const forgotPasswordBodySchema = z.object({ email: z.email().max(254) }).strict();
 
+export const pushDeviceBodySchema = z.object({
+  device_id: uuid,
+  expo_push_token: z.string().regex(/^(Exponent|Expo)PushToken\[[^\]]+\]$/, 'A valid Expo push token is required.'),
+  platform: z.enum(['android', 'ios']),
+}).strict();
+export const pushDeviceParamsSchema = z.object({ deviceId: uuid }).strict();
+
 export const createRoomBodySchema = z.object({
   name: z.string().trim().min(1).max(120),
   floor: z.number().int().min(-5).max(300),

@@ -33,6 +33,14 @@ export class PostgresRepository implements ApiRepository {
     return result.rows[0] ?? null;
   }
 
+  async getRoomByQrToken(qrToken: string): Promise<Room | null> {
+    const result = await this.pool.query<Room>(
+      'select id, name, floor, qr_token, is_active, created_at::text from public.rooms where qr_token = $1',
+      [qrToken],
+    );
+    return result.rows[0] ?? null;
+  }
+
   async createRoom(input: { name: string; floor: number; qrToken: string }): Promise<Room> {
     const result = await this.pool.query<Room>(
       'insert into public.rooms (name, floor, qr_token) values ($1, $2, $3) returning id, name, floor, qr_token, is_active, created_at::text',
@@ -93,6 +101,21 @@ export class PostgresRepository implements ApiRepository {
       [userId, date, this.timeZone],
     );
     return result.rows;
+  }
+
+  async hasExactActiveSchedule(schedule: Omit<Schedule, 'id' | 'is_active'>, excludingId?: string): Promise<boolean> {
+    const result = await this.pool.query<{ exists: boolean }>(
+      `select exists (
+         select 1 from public.cleaning_schedules
+         where room_id = $1 and assigned_to = $2
+           and public.canonical_schedule_days(frequency, days_of_week)
+             = public.canonical_schedule_days($3::text, $4::smallint[])
+           and window_start = $5::time and window_end = $6::time and is_active
+           and ($7::uuid is null or id <> $7)
+       ) as exists`,
+      [schedule.room_id, schedule.assigned_to, schedule.frequency, schedule.days_of_week, schedule.window_start, schedule.window_end, excludingId ?? null],
+    );
+    return result.rows[0]?.exists ?? false;
   }
 
   async createSchedule(input: Omit<Schedule, 'id' | 'is_active'>): Promise<Schedule> {

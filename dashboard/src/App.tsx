@@ -6,6 +6,7 @@ import { LoginPage } from './features/auth/LoginPage';
 import { OverviewPage } from './features/dashboard/OverviewPage';
 import { RoomsPage } from './features/rooms/RoomsPage';
 import { ProofTrailPage } from './features/proof/ProofTrailPage';
+import { ThemeToggle, type ThemeMode } from './components/ThemeToggle';
 
 type PageKey = 'overview' | 'rooms' | 'proof';
 type ToastValue = { message: string; tone: 'success' | 'error' } | null;
@@ -16,11 +17,30 @@ const pageInfo: Record<PageKey, { label: string; title: string; caption: string;
   proof: { label: 'Proof trail', title: 'Proof trail', caption: 'Review verified cleaning activity', icon: ShieldCheck },
 };
 
+const themeStorageKey = 'cleaning-plan.dashboard.theme.v1';
+
+function initialTheme(): ThemeMode {
+  try {
+    const stored = localStorage.getItem(themeStorageKey);
+    const theme = stored === 'dark' ? 'dark' : 'light';
+    document.documentElement.dataset['theme'] = theme;
+    return theme;
+  } catch {
+    return 'light';
+  }
+}
+
 export default function App() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [booting, setBooting] = useState(true);
   const [page, setPage] = useState<PageKey>('overview');
   const [toast, setToast] = useState<ToastValue>(null);
+  const [theme, setTheme] = useState<ThemeMode>(initialTheme);
+
+  useEffect(() => {
+    document.documentElement.dataset['theme'] = theme;
+    try { localStorage.setItem(themeStorageKey, theme); } catch { return; }
+  }, [theme]);
 
   useEffect(() => {
     let active = true;
@@ -51,7 +71,7 @@ export default function App() {
   }
 
   if (booting) return <div className="boot-screen"><div className="boot-mark"><DoorOpen size={22} /></div><span>Preparing your workspace…</span></div>;
-  if (!profile) return <LoginPage onSignIn={handleSignIn} />;
+  if (!profile) return <LoginPage onSignIn={handleSignIn} theme={theme} onToggleTheme={() => setTheme((current) => current === 'light' ? 'dark' : 'light')} />;
 
   const info = pageInfo[page];
   const PageIcon = info.icon;
@@ -63,7 +83,7 @@ export default function App() {
         {(Object.keys(pageInfo) as PageKey[]).map((key) => {
           const item = pageInfo[key];
           const Icon = item.icon;
-          return <button key={key} className={`nav-item ${page === key ? 'active' : ''}`} onClick={() => setPage(key)}><Icon size={18} /><span>{item.label}</span>{page === key ? <span className="nav-indicator" /> : null}</button>;
+          return <button key={key} data-page={key} className={`nav-item ${page === key ? 'active' : ''}`} onClick={() => setPage(key)}><Icon size={18} /><span>{item.label}</span>{page === key ? <span className="nav-indicator" /> : null}</button>;
         })}
       </nav>
       <div className="sidebar-bottom">
@@ -72,9 +92,9 @@ export default function App() {
       </div>
     </aside>
     <div className="main-area min-h-screen">
-      <header className="topbar no-print sticky top-0"><div className="mobile-brand"><div className="brand-mark"><DoorOpen size={20} /></div><strong>CleanPlan</strong></div><div className="breadcrumbs"><span>Workspace</span><span className="crumb-separator">/</span><strong>{info.label}</strong></div><div className="topbar-right"><span className="today-pill"><span className="live-dot" />Live workspace</span><div className="topbar-avatar">{profile.name.charAt(0).toUpperCase()}</div></div></header>
-      <main className="page-content mx-auto w-full">
-        <div className="page-heading no-print"><div className="heading-icon"><PageIcon size={20} /></div><div><h1>{info.title}</h1><p>{info.caption}</p></div><span className="date-label">{new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeZone: 'Africa/Cairo' }).format(new Date())}</span></div>
+      <header className="topbar no-print sticky top-0"><div className="mobile-brand"><div className="brand-mark"><DoorOpen size={20} /></div><strong>CleanPlan</strong></div><div className="breadcrumbs"><span>Workspace</span><span className="crumb-separator">/</span><strong>{info.label}</strong></div><div className="topbar-right"><span className="today-pill"><span className="live-dot" />Live workspace</span><ThemeToggle theme={theme} onToggle={() => setTheme((current) => current === 'light' ? 'dark' : 'light')} /><div className="topbar-avatar">{profile.name.charAt(0).toUpperCase()}</div></div></header>
+      <main key={page} className="page-content page-enter mx-auto w-full">
+        <div className="page-heading no-print"><div className={`heading-icon heading-icon-${page}`}><PageIcon size={21} /></div><div><h1>{info.title}</h1><p>{info.caption}</p></div><span className="date-label">{new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeZone: 'Africa/Cairo' }).format(new Date())}</span></div>
         {page === 'overview' ? <OverviewPage notify={notify} /> : page === 'rooms' ? <RoomsPage notify={notify} /> : <ProofTrailPage notify={notify} />}
       </main>
     </div>

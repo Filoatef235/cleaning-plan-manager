@@ -13,6 +13,7 @@
     "test:unit": "vitest run tests/core.test.ts tests/app.test.ts",
     "seed": "tsx scripts/seed.ts",
     "seed:verify": "tsx scripts/verify-seed.ts",
+    "db:migrate:push": "tsx scripts/apply-push-migration.ts",
     "test:integration": "tsx scripts/run-database-tests.ts && tsx scripts/test-scan-concurrency.ts"
   },
   "dependencies": {

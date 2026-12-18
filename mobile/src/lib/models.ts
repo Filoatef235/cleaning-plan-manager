@@ -46,6 +46,7 @@ export type Page<T> = { items: T[]; page: number; limit: number; total: number }
 export type ChecklistItem = { item: string; clean: boolean };
 
 export type QueuedScan = {
+  user_id: string;
   scan_id: string;
   qr_token: string;
   scanned_at: string;

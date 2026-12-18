@@ -1,6 +1,7 @@
 import type { ChecklistItem, QueuedScan } from './models';
 
 export type QueueScanInput = {
+  user_id: string;
   scan_id: string;
   qr_token: string;
   scanned_at: string;
@@ -14,9 +15,10 @@ export type ScanSyncResult =
 
 export interface ScanQueueStore {
   insert(item: QueuedScan): Promise<void>;
-  getAll(): Promise<QueuedScan[]>;
+  getAll(userId: string): Promise<QueuedScan[]>;
+  claimUnowned(userId: string): Promise<void>;
   update(item: QueuedScan): Promise<void>;
-  remove(scanId: string): Promise<void>;
+  remove(scanId: string, userId: string): Promise<void>;
 }
 
 export function retryDelay(attempt: number): number {
@@ -27,9 +29,10 @@ export class ScanQueue {
   constructor(private readonly store: ScanQueueStore, private readonly now: () => number = Date.now) {}
 
   async enqueue(input: QueueScanInput): Promise<QueuedScan> {
-    const existing = (await this.store.getAll()).find((item) => item.scan_id === input.scan_id);
+    const existing = (await this.store.getAll(input.user_id)).find((item) => item.scan_id === input.scan_id);
     if (existing) return existing;
     const item: QueuedScan = {
+      user_id: input.user_id,
       scan_id: input.scan_id,
       qr_token: input.qr_token,
       scanned_at: input.scanned_at,
@@ -44,18 +47,22 @@ export class ScanQueue {
     return item;
   }
 
-  list(): Promise<QueuedScan[]> {
-    return this.store.getAll();
+  claimUnowned(userId: string): Promise<void> {
+    return this.store.claimUnowned(userId);
   }
 
-  async retry(scanId: string): Promise<void> {
-    const item = (await this.store.getAll()).find((entry) => entry.scan_id === scanId);
+  list(userId: string): Promise<QueuedScan[]> {
+    return this.store.getAll(userId);
+  }
+
+  async retry(scanId: string, userId: string): Promise<void> {
+    const item = (await this.store.getAll(userId)).find((entry) => entry.scan_id === scanId);
     if (!item) return;
     await this.store.update({ ...item, status: 'pending', retry_at: 0, error_message: null });
   }
 
-  async recordFailure(scanId: string, message: string, permanent = false): Promise<void> {
-    const item = (await this.store.getAll()).find((entry) => entry.scan_id === scanId);
+  async recordFailure(scanId: string, userId: string, message: string, permanent = false): Promise<void> {
+    const item = (await this.store.getAll(userId)).find((entry) => entry.scan_id === scanId);
     if (!item) return;
     const attempts = item.attempts + 1;
     await this.store.update({
@@ -67,22 +74,22 @@ export class ScanQueue {
     });
   }
 
-  async complete(scanId: string, result: ScanSyncResult, uploadPhoto: (uri: string) => Promise<void>): Promise<boolean> {
-    const item = (await this.store.getAll()).find((entry) => entry.scan_id === scanId);
+  async complete(scanId: string, userId: string, result: ScanSyncResult, uploadPhoto: (uri: string) => Promise<void>): Promise<boolean> {
+    const item = (await this.store.getAll(userId)).find((entry) => entry.scan_id === scanId);
     if (!item) return false;
     if (result.status === 'rejected') {
-      await this.recordFailure(scanId, result.message, true);
+      await this.recordFailure(scanId, userId, result.message, true);
       return false;
     }
     if (item.photo_uri) {
       try {
         await uploadPhoto(item.photo_uri);
       } catch (error) {
-        await this.recordFailure(scanId, error instanceof Error ? error.message : 'The photo is still waiting to upload.');
+        await this.recordFailure(scanId, userId, error instanceof Error ? error.message : 'The photo is still waiting to upload.');
         return false;
       }
     }
-    await this.store.remove(scanId);
+    await this.store.remove(scanId, userId);
     return true;
   }
 }

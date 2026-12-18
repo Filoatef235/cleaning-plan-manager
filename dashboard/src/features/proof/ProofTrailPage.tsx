@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowDownToLine, ArrowUpRight, BadgeCheck, CalendarDays, FileDown, FileText, Filter, Image as ImageIcon, RefreshCw, ShieldAlert, ShieldCheck, X } from 'lucide-react';
 import { apiRequest, downloadFile } from '../../lib/api';
+import { subscribeToScanFeed } from '../../lib/realtime';
 import { addDays, businessDate, dateRange, formatDateTime } from '../../lib/dates';
 import type { AuditResult, OverdueItem, Page, Profile, Room, Scan } from '../../lib/types';
 import type { PageProps } from '../../App';
@@ -68,6 +69,10 @@ export function ProofTrailPage({ notify }: PageProps) {
 
   useEffect(() => { void loadLookups(); }, [loadLookups]);
   useEffect(() => { if (mode === 'scans') void loadScans(); else void loadOverdue(); }, [mode, loadOverdue, loadScans]);
+  useEffect(() => {
+    if (mode !== 'scans') return;
+    return subscribeToScanFeed(() => { void loadScans(); }, () => undefined);
+  }, [loadScans, mode]);
 
   async function exportProof(format: 'pdf' | 'csv') {
     setExporting(true);

@@ -14,6 +14,17 @@ function baseUrl(): string {
   return (import.meta.env['VITE_API_URL'] || 'http://localhost:3000').replace(/\/+$/, '');
 }
 
+async function fetchApi(path: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(`${baseUrl()}${path}`, init);
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new ApiError(0, `Could not reach ${baseUrl()}${path} from dashboard origin ${window.location.origin}. Check that the backend is running and this origin is allowed by CORS.`);
+    }
+    throw error;
+  }
+}
+
 export function getStoredSession(): AdminSession | null {
   try {
     const value = sessionStorage.getItem(sessionKey);
@@ -21,6 +32,15 @@ export function getStoredSession(): AdminSession | null {
   } catch {
     return null;
   }
+}
+
+export async function getCurrentAccessToken(): Promise<string> {
+  let session = getStoredSession();
+  if (!session?.access_token) throw new ApiError(401, 'Please sign in to continue.');
+  const expiresAt = session.expires_at ?? (session.expires_in ? Math.floor(Date.now() / 1000) + session.expires_in : null);
+  if (expiresAt && expiresAt <= Math.floor(Date.now() / 1000) + 60) session = await refreshSession();
+  if (!session.access_token) throw new ApiError(401, 'Your session expired. Please sign in again.');
+  return session.access_token;
 }
 
 function storeSession(session: AdminSession | null): void {
@@ -34,7 +54,7 @@ async function readError(response: Response): Promise<ApiError> {
 }
 
 async function publicRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${baseUrl()}${path}`, {
+  const response = await fetchApi(path, {
     ...init,
     headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
   });
@@ -63,7 +83,7 @@ async function authorizedResponse(path: string, init: RequestInit = {}): Promise
   if (!session?.access_token) throw new ApiError(401, 'Please sign in to continue.');
   const expiresAt = session.expires_at ?? (session.expires_in ? Math.floor(Date.now() / 1000) + session.expires_in : null);
   if (expiresAt && expiresAt <= Math.floor(Date.now() / 1000) + 45) session = await refreshSession();
-  const send = (token: string) => fetch(`${baseUrl()}${path}`, {
+  const send = (token: string) => fetchApi(path, {
     ...init,
     headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers, Authorization: `Bearer ${token}` },
   });

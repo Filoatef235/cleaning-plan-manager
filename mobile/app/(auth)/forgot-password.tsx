@@ -6,9 +6,11 @@ import { Button } from '../../src/components/Button';
 import { Surface } from '../../src/components/Surface';
 import { TextField } from '../../src/components/TextField';
 import { useAuth } from '../../src/providers/AuthProvider';
-import { colors, spacing, typeScale } from '../../src/theme/tokens';
+import { spacing, typeScale, type ThemeColors } from '../../src/theme/tokens';
+import { useThemeStyles } from '../../src/providers/ThemeProvider';
 
 export default function ForgotPasswordScreen() {
+  const styles = useThemeStyles(makeStyles);
   const { forgotPassword } = useAuth();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
@@ -44,7 +46,7 @@ export default function ForgotPasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(colors: ThemeColors) { return StyleSheet.create({
   flex: { flex: 1 },
   page: { flexGrow: 1, justifyContent: 'center', gap: spacing.lg, padding: spacing.xl },
   eyebrow: { color: colors.teal, fontSize: typeScale.xs, fontWeight: '800', letterSpacing: 1.4 },
@@ -53,4 +55,4 @@ const styles = StyleSheet.create({
   form: { gap: spacing.lg, padding: spacing.xl, marginTop: spacing.md },
   error: { color: colors.red, fontSize: typeScale.sm },
   link: { color: colors.teal, fontSize: typeScale.sm, fontWeight: '700', textAlign: 'center', padding: spacing.md },
-});
+}); }

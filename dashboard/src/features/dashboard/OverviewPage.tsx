@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, CalendarCheck2, Clock3, RefreshCw, UsersRound } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
+import { subscribeToScanFeed, type ScanFeedStatus } from '../../lib/realtime';
 import { businessDate, businessWeekday, dateRange, formatDateTime } from '../../lib/dates';
 import type { OverdueItem, Page, Profile, Room, Scan, Schedule } from '../../lib/types';
 import type { PageProps } from '../../App';
@@ -15,6 +16,7 @@ export function OverviewPage({ notify }: PageProps) {
   const [data, setData] = useState<OverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [feedStatus, setFeedStatus] = useState<ScanFeedStatus>('connecting');
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -41,13 +43,14 @@ export function OverviewPage({ notify }: PageProps) {
   }, [notify]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => subscribeToScanFeed(() => { void load(); }, setFeedStatus), [load]);
 
   const totalRooms = data?.rooms.filter((room) => room.is_active).length ?? 0;
   const doneCount = Math.min(data?.cleanings ?? 0, totalRooms);
   const progress = totalRooms ? Math.min(100, Math.round(doneCount / totalRooms * 100)) : 0;
 
   return <div className="page-stack">
-    <div className="overview-toolbar no-print"><span className="section-kicker"><span className="live-dot" />TODAY AT A GLANCE</span><button className="button button-quiet button-small" onClick={() => void load()} disabled={busy}><RefreshCw size={15} className={busy ? 'spin-icon' : ''} />Refresh</button></div>
+    <div className="overview-toolbar no-print"><span className="section-kicker"><span className="live-dot" />TODAY AT A GLANCE</span><span role="status" aria-live="polite" className="panel-subtitle">{feedStatus === 'connected' ? 'Live scan feed connected' : feedStatus === 'connecting' ? 'Connecting to live scan feed…' : feedStatus === 'disabled' ? 'Live scan feed not configured' : 'Live scan feed reconnecting'}</span><button className="button button-quiet button-small" onClick={() => void load()} disabled={busy}><RefreshCw size={15} className={busy ? 'spin-icon' : ''} />Refresh</button></div>
     <section className="kpi-grid grid gap-4" aria-label="Cleaning metrics">
       <article className="kpi-card kpi-primary rounded-2xl border bg-white"><div className="kpi-top"><span>Cleanings today</span><span className="kpi-icon"><CalendarCheck2 size={18} /></span></div>{loading ? <div className="skeleton skeleton-number" /> : <strong className="kpi-value">{data?.cleanings ?? 0}</strong>}<div className="kpi-foot"><span className="kpi-trend"><ArrowUpRight size={15} />Live count</span><span>verified scans</span></div></article>
       <article className="kpi-card"><div className="kpi-top"><span>Overdue rooms</span><span className="kpi-icon kpi-icon-warn"><Clock3 size={18} /></span></div>{loading ? <div className="skeleton skeleton-number" /> : <strong className={`kpi-value ${(data?.overdue.length ?? 0) ? 'text-warn' : ''}`}>{data?.overdue.length ?? 0}</strong>}<div className="kpi-foot"><span>{data?.overdue.length ? 'Needs attention' : 'All clear so far'}</span><span>today</span></div></article>

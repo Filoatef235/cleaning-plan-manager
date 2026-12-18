@@ -12,6 +12,7 @@ import { reportRoutes } from './routes/reports.js';
 import { roomRoutes } from './routes/rooms.js';
 import { scanRoutes } from './routes/scans.js';
 import { scheduleRoutes } from './routes/schedules.js';
+import { notificationRoutes } from './routes/notifications.js';
 import type { ApiDependencies } from './services/contracts.js';
 import { emptyParamsSchema, emptyQuerySchema } from './schemas/api.js';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -77,7 +78,11 @@ export function createApp(dependencies: ApiDependencies): FastifyInstance {
     message: 'Route was not found.',
   }));
 
-  app.register(cors, { origin: dependencies.config.CORS_ORIGINS, credentials: true });
+  app.register(cors, {
+    origin: dependencies.config.CORS_ORIGINS,
+    credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+  });
   app.register(rateLimit, { global: false });
   app.register(multipart, { limits: { files: 1, fileSize: 5 * 1024 * 1024, fields: 0 } });
   app.register(authPlugin(dependencies.auth));
@@ -86,6 +91,7 @@ export function createApp(dependencies: ApiDependencies): FastifyInstance {
   app.register(scheduleRoutes, dependencies);
   app.register(scanRoutes, dependencies);
   app.register(reportRoutes, dependencies);
+  app.register(notificationRoutes, dependencies);
 
   const api = app.withTypeProvider<ZodTypeProvider>();
   api.get('/health', {

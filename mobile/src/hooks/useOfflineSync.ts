@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import NetInfo from '@react-native-community/netinfo';
 import type { QueuedScan } from '../lib/models';
 import { ScanQueue } from '../lib/scan-queue';
@@ -28,8 +28,13 @@ export function useOfflineSync() {
   const lock = useRef(false);
 
   const loadItems = useCallback(async () => {
-    setItems(await queue.list());
-  }, []);
+    if (!session?.user_id) {
+      setItems([]);
+      return;
+    }
+    await queue.claimUnowned(session.user_id);
+    setItems(await queue.list(session.user_id));
+  }, [session?.user_id]);
 
   const refreshItems = useCallback(async () => {
     await loadItems();
@@ -37,12 +42,12 @@ export function useOfflineSync() {
   }, [loadItems]);
 
   const syncNow = useCallback(async (force = false) => {
-    if (!session?.access_token || lock.current || !connected) return;
+    if (!session?.access_token || !session.user_id || lock.current || !connected) return;
     lock.current = true;
     setSyncing(true);
     try {
       const now = Date.now();
-      const ready = (await queue.list()).filter((item) => item.status === 'pending' && (force || item.retry_at <= now));
+      const ready = (await queue.list(session.user_id)).filter((item) => item.status === 'pending' && (force || item.retry_at <= now));
       if (ready.length) {
         try {
           const response = await request<SyncPayload>('/scans/sync', {
@@ -53,16 +58,16 @@ export function useOfflineSync() {
             const item = ready.find((entry) => entry.scan_id === result.scan_id);
             if (!item) continue;
             if (result.status === 'rejected') {
-              await queue.complete(result.scan_id, { status: 'rejected', message: result.error?.message ?? 'This scan needs attention.' }, async () => undefined);
+              await queue.complete(result.scan_id, session.user_id, { status: 'rejected', message: result.error?.message ?? 'This scan needs attention.' }, async () => undefined);
             } else {
-              await queue.complete(result.scan_id, { status: result.status }, async (uri) => {
+              await queue.complete(result.scan_id, session.user_id, { status: result.status }, async (uri) => {
                 await uploadScanPhoto(item, uri, uploadPhoto);
               });
             }
           }
         } catch (error) {
           const message = error instanceof Error ? error.message : 'Sync will retry when the connection is ready.';
-          await Promise.all(ready.map((item) => queue.recordFailure(item.scan_id, message)));
+          await Promise.all(ready.map((item) => queue.recordFailure(item.scan_id, session.user_id, message)));
         }
       }
       await refreshItems();
@@ -71,6 +76,8 @@ export function useOfflineSync() {
       setSyncing(false);
     }
   }, [connected, refreshItems, request, session, uploadPhoto]);
+
+  const visibleItems = useMemo(() => items.filter((item) => item.user_id === session?.user_id), [items, session?.user_id]);
 
   useEffect(() => {
     const updateItems = () => { void loadItems(); };
@@ -86,15 +93,15 @@ export function useOfflineSync() {
   }, [loadItems, refreshItems]);
 
   useEffect(() => {
-    if (connected && items.some((item) => item.status === 'pending' && item.retry_at <= Date.now())) void syncNow();
-  }, [connected, items, syncNow]);
+    if (connected && visibleItems.some((item) => item.status === 'pending' && item.retry_at <= Date.now())) void syncNow();
+  }, [connected, syncNow, visibleItems]);
 
   useEffect(() => {
-    const next = items.filter((item) => item.status === 'pending' && item.retry_at > Date.now()).reduce((time, item) => Math.min(time, item.retry_at), Number.MAX_SAFE_INTEGER);
+    const next = visibleItems.filter((item) => item.status === 'pending' && item.retry_at > Date.now()).reduce((time, item) => Math.min(time, item.retry_at), Number.MAX_SAFE_INTEGER);
     if (next === Number.MAX_SAFE_INTEGER) return;
     const timer = setTimeout(() => void syncNow(), Math.max(1000, next - Date.now()));
     return () => clearTimeout(timer);
-  }, [items, syncNow]);
+  }, [syncNow, visibleItems]);
 
-  return { items, pendingCount: items.length, connected, syncing, syncNow, refreshItems, queue };
+  return { items: visibleItems, pendingCount: visibleItems.length, connected, syncing, syncNow, refreshItems, queue };
 }

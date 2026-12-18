@@ -9,6 +9,14 @@ export async function recordScan(repository: ApiRepository, input: ScanInput, us
   try {
     return await repository.recordScan(input, userId);
   } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && 'message' in error
+      && (error as { code?: unknown }).code === '42501'
+      && (error as { message?: unknown }).message === 'staff_not_assigned_to_room') {
+      const room = await repository.getRoomByQrToken(input.qr_token);
+      throw new ApiError(403, 'Forbidden', room
+        ? `You are not assigned to ${room.name}.`
+        : 'You are not assigned to this room.');
+    }
     throw translateDatabaseError(error) ?? error;
   }
 }

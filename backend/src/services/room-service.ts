@@ -42,7 +42,15 @@ export async function createSchedule(repository: ApiRepository, roomId: string, 
   const [room, profile] = await Promise.all([repository.getRoom(roomId), repository.getProfile(input.assigned_to)]);
   if (!room) throw new ApiError(404, 'Not Found', 'Room was not found.');
   if (!profile || profile.role !== 'staff') throw new ApiError(404, 'Not Found', 'Staff profile was not found.');
-  return repository.createSchedule({ room_id: roomId, ...input });
+  const schedule = {
+    room_id: roomId,
+    ...input,
+    days_of_week: input.days_of_week ? [...input.days_of_week].sort((a, b) => a - b) : null,
+  };
+  if (await repository.hasExactActiveSchedule(schedule)) {
+    throw new ApiError(409, 'Conflict', 'This schedule already exists.');
+  }
+  return repository.createSchedule(schedule);
 }
 
 function validateSchedule(schedule: Schedule): void {
@@ -59,16 +67,29 @@ function validateSchedule(schedule: Schedule): void {
 export async function updateSchedule(repository: ApiRepository, scheduleId: string, input: SchedulePatch) {
   const existing = await repository.getSchedule(scheduleId);
   if (!existing) throw new ApiError(404, 'Not Found', 'Schedule was not found.');
-  const values = Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined));
+  const normalizedInput = input.days_of_week && Array.isArray(input.days_of_week)
+    ? { ...input, days_of_week: [...input.days_of_week].sort((a, b) => a - b) }
+    : input;
+  const values = Object.fromEntries(Object.entries(normalizedInput).filter(([, value]) => value !== undefined));
   const next = { ...existing, ...values } as Schedule;
   validateSchedule(next);
-  if (input.assigned_to) {
-    const profile = await repository.getProfile(input.assigned_to);
+  if (normalizedInput.assigned_to) {
+    const profile = await repository.getProfile(normalizedInput.assigned_to);
     if (!profile || profile.role !== 'staff') throw new ApiError(404, 'Not Found', 'Staff profile was not found.');
   }
-  if (input.room_id) {
-    const room = await repository.getRoom(input.room_id);
+  if (normalizedInput.room_id) {
+    const room = await repository.getRoom(normalizedInput.room_id);
     if (!room) throw new ApiError(404, 'Not Found', 'Room was not found.');
   }
-  return repository.updateSchedule(scheduleId, input);
+  if (next.is_active && await repository.hasExactActiveSchedule({
+    room_id: next.room_id,
+    assigned_to: next.assigned_to,
+    frequency: next.frequency,
+    days_of_week: next.days_of_week,
+    window_start: next.window_start,
+    window_end: next.window_end,
+  }, scheduleId)) {
+    throw new ApiError(409, 'Conflict', 'This schedule already exists.');
+  }
+  return repository.updateSchedule(scheduleId, normalizedInput);
 }

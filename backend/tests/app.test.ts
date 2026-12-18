@@ -57,6 +57,10 @@ class MemoryRepository implements ApiRepository {
     return this.rooms.find((room) => room.id === id) ?? null;
   }
 
+  async getRoomByQrToken(token: string): Promise<Room | null> {
+    return this.rooms.find((room) => room.qr_token === token) ?? null;
+  }
+
   async createRoom(input: { name: string; floor: number; qrToken: string }): Promise<Room> {
     const room = { id: randomUUID(), name: input.name, floor: input.floor, qr_token: input.qrToken, is_active: true, created_at: fixedNow.toISOString() };
     this.rooms.push(room);
@@ -100,6 +104,19 @@ class MemoryRepository implements ApiRepository {
         scanned_at: scan?.scanned_at ?? null,
       };
     });
+  }
+
+  async hasExactActiveSchedule(input: Omit<Schedule, 'id' | 'is_active'>, excludingId?: string): Promise<boolean> {
+    const recurrenceDays = (frequency: Schedule['frequency'], days: number[] | null) => frequency === 'daily'
+      ? [0, 1, 2, 3, 4, 5, 6]
+      : [...(days ?? [])].sort((a, b) => a - b);
+    return this.schedules.some((schedule) => schedule.is_active && schedule.id !== excludingId
+      && schedule.room_id === input.room_id
+      && schedule.assigned_to === input.assigned_to
+      && JSON.stringify(recurrenceDays(schedule.frequency, schedule.days_of_week))
+        === JSON.stringify(recurrenceDays(input.frequency, input.days_of_week))
+      && schedule.window_start === input.window_start
+      && schedule.window_end === input.window_end);
   }
 
   async createSchedule(input: Omit<Schedule, 'id' | 'is_active'>): Promise<Schedule> {

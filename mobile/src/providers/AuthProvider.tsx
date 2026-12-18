@@ -3,11 +3,12 @@ import { z } from 'zod';
 import { apiRequest, apiUploadFile, ApiError } from '../lib/api';
 import type { AuthSession, Profile } from '../lib/models';
 import { clearSession, loadSession, saveSession } from '../lib/session-store';
+import { unregisterPushDevice } from '../lib/push-notifications';
 
 const credentialsSchema = z.object({ email: z.email().max(254), password: z.string().min(1).max(128) });
 const registrationSchema = credentialsSchema.extend({ name: z.string().trim().min(1).max(100), password: z.string().min(8).max(128) });
 
-type RequestInput = { method?: 'GET' | 'POST' | 'PATCH'; body?: unknown; public?: boolean };
+type RequestInput = { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; public?: boolean };
 
 type AuthContextValue = {
   session: AuthSession | null;
@@ -44,6 +45,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    const current = sessionRef.current;
+    if (current?.access_token) {
+      try { await unregisterPushDevice(current.access_token); } catch { /* Sign-out must work offline too. */ }
+    }
     sessionRef.current = null;
     setSession(null);
     setProfile(null);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ArrowUpRight, CalendarClock, Check, ChevronDown, DoorOpen, Edit3, Plus, Printer, RefreshCw, RotateCcw, UserRound, UsersRound, X } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { apiRequest } from '../../lib/api';
@@ -21,6 +21,7 @@ export function RoomsPage({ notify }: PageProps) {
   const [roomEditor, setRoomEditor] = useState<Room | 'new' | null>(null);
   const [scheduleEditor, setScheduleEditor] = useState<{ roomId: string; schedule?: Schedule } | null>(null);
   const [printing, setPrinting] = useState(false);
+  const staffRefreshInFlight = useRef(false);
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -36,7 +37,37 @@ export function RoomsPage({ notify }: PageProps) {
     } finally { setLoading(false); setBusy(false); }
   }, [notify]);
 
-  useEffect(() => { void load(); }, [load]);
+  const refreshStaff = useCallback(async () => {
+    if (staffRefreshInFlight.current) return;
+    staffRefreshInFlight.current = true;
+    try {
+      const result = await apiRequest<{ staff: Profile[] }>('/staff');
+      setData((current) => {
+        const unchanged = current.staff.length === result.staff.length
+          && current.staff.every((person, index) => person.id === result.staff[index]?.id
+            && person.name === result.staff[index]?.name
+            && person.email === result.staff[index]?.email);
+        return unchanged ? current : { ...current, staff: result.staff };
+      });
+    } catch {
+      // Keep the current staff list if a background refresh temporarily fails.
+    } finally {
+      staffRefreshInFlight.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void refreshStaff();
+    };
+    const interval = window.setInterval(refreshWhenVisible, 3000);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, [load, refreshStaff]);
 
   const floors = useMemo(() => [...new Set(data.rooms.map((room) => room.floor))].sort((a, b) => a - b), [data.rooms]);
   const staffById = useMemo(() => new Map(data.staff.map((person) => [person.id, person])), [data.staff]);
@@ -76,7 +107,12 @@ export function RoomsPage({ notify }: PageProps) {
   async function saveSchedule(roomId: string, values: Omit<Schedule, 'id' | 'is_active'>, schedule?: Schedule) {
     try {
       if (schedule) await apiRequest<Schedule>(`/schedules/${schedule.id}`, { method: 'PATCH', body: JSON.stringify(values) });
-      else await apiRequest<Schedule>(`/rooms/${roomId}/schedules`, { method: 'POST', body: JSON.stringify(values) });
+      else {
+        // The room is provided by the route parameter. The create schema is strict
+        // and intentionally rejects room_id in the request body.
+        const { room_id: _roomId, ...body } = values;
+        await apiRequest<Schedule>(`/rooms/${roomId}/schedules`, { method: 'POST', body: JSON.stringify(body) });
+      }
       notify(schedule ? 'Schedule updated.' : 'Staff assignment saved.');
       setScheduleEditor(null);
       await load();
@@ -145,6 +181,9 @@ function ScheduleEditor({ roomId, schedule, rooms, staff, onClose, onSave }: { r
   const [start, setStart] = useState(schedule?.window_start.slice(0, 5) ?? '08:00');
   const [end, setEnd] = useState(schedule?.window_end.slice(0, 5) ?? '18:00');
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!assignedTo && staff[0]) setAssignedTo(staff[0].id);
+  }, [assignedTo, staff]);
   function toggleDay(day: number) { setDays((current) => current.includes(day) ? current.filter((value) => value !== day) : [...current, day].sort()); }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

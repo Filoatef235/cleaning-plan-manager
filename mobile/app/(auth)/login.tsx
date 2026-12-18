@@ -6,9 +6,12 @@ import { Button } from '../../src/components/Button';
 import { Surface } from '../../src/components/Surface';
 import { TextField } from '../../src/components/TextField';
 import { useAuth } from '../../src/providers/AuthProvider';
-import { colors, spacing, typeScale } from '../../src/theme/tokens';
+import { spacing, typeScale, type ThemeColors } from '../../src/theme/tokens';
+import { useThemeStyles } from '../../src/providers/ThemeProvider';
+import { ThemeSelector } from '../../src/components/ThemeSelector';
 
 export default function LoginScreen() {
+  const styles = useThemeStyles(makeStyles);
   const { signIn } = useAuth();
   const router = useRouter();
   const { notice } = useLocalSearchParams<{ notice?: string }>();
@@ -33,7 +36,7 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-        <View style={styles.brandRow}><View style={styles.brandMark}><Text style={styles.brandGlyph}>C</Text></View><Text style={styles.brandName}>CleanPlan</Text></View>
+        <View style={styles.brandRow}><View style={styles.brandIdentity}><View style={styles.brandMark}><Text style={styles.brandGlyph}>C</Text></View><Text style={styles.brandName}>CleanPlan</Text></View><ThemeSelector /></View>
         <View style={styles.intro}><Text style={styles.eyebrow}>ORDERKING EGYPT · CAIRO</Text><Text style={styles.title}>A cleaner shift starts here.</Text><Text style={styles.subtitle}>Sign in to see your rooms and keep every clean on record.</Text></View>
         <Surface style={styles.form}>
           {notice ? <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text> : null}
@@ -49,11 +52,12 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function makeStyles(colors: ThemeColors) { return StyleSheet.create({
   flex: { flex: 1 },
   page: { flexGrow: 1, justifyContent: 'center', gap: spacing.xxl, paddingHorizontal: spacing.xl, paddingTop: spacing.xxl, paddingBottom: spacing.xxxl },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  brandMark: { width: 42, height: 42, borderRadius: 14, backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center' },
+  brandRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
+  brandIdentity: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  brandMark: { width: 42, height: 42, borderRadius: 14, backgroundColor: colors.tealStrong, alignItems: 'center', justifyContent: 'center' },
   brandGlyph: { color: colors.white, fontSize: typeScale.xl, fontWeight: '800' },
   brandName: { color: colors.ink, fontSize: typeScale.lg, fontWeight: '800', letterSpacing: 0.3 },
   intro: { gap: spacing.md },
@@ -66,4 +70,4 @@ const styles = StyleSheet.create({
   link: { color: colors.teal, fontSize: typeScale.sm, fontWeight: '700', textAlign: 'center', padding: spacing.sm },
   footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
   footerText: { color: colors.muted, fontSize: typeScale.sm },
-});
+}); }

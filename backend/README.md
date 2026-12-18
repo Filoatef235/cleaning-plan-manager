@@ -32,7 +32,7 @@ The health endpoint is `GET http://localhost:3000/health`.
 
 Set `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_STAFF_EMAIL`, and `SEED_STAFF_PASSWORD` in the local `backend/.env` file, then run `npm run seed --prefix backend --workspaces=false`. The script creates or reuses confirmed development accounts, adds or reuses ten `Training Room` records across floors 1 and 2, assigns daily schedules to the seed staff member, and records the previous week through `public.record_scan`. It intentionally omits one room cleaning from yesterday. Re-running it is safe: room and schedule rows are reused, scan IDs are stable, and existing scans are not duplicated. Passwords are not printed. Run only against the development database.
 
-The seeded test account emails and passwords are available in the ignored local `backend/.env` file. Do not copy the password values into this README or commit them.
+The evaluator demo account emails and passwords are listed in the root README. Keep backend database credentials, Supabase API keys, and local `.env` files out of source control.
 
 ## Routes
 
@@ -59,10 +59,30 @@ The seeded test account emails and passwords are available in the ignored local 
 | `GET /reports/overdue` | Admin | Lists missed cleanings for a business date in `BUSINESS_TIME_ZONE`. Past dates are evaluated after that date’s cleaning window. |
 | `GET /reports/proof?format=csv\|pdf` | Admin | Exports room and period proof with staff, timestamps, checklist, photo reference, and audit hash. |
 | `GET /audit/verify` | Admin | Recomputes the full append-only audit hash chain. |
+| `POST /notifications/devices` | Signed in | Registers this phone's Expo push token for the signed-in account. |
+| `DELETE /notifications/devices/:deviceId` | Signed in | Removes this phone's token on sign-out. |
+| `POST /notifications/overdue/run` | Admin | Runs the overdue notification job immediately and returns queued/sent/failed counts. |
 
-Schedule windows, recurrence days, and report dates use `BUSINESS_TIME_ZONE`; device scan timestamps and audit hashes use UTC. Daily schedules repeat every day; weekly schedules require one weekday; custom schedules accept one or more weekdays (`0` is Sunday, `6` is Saturday). Overnight windows are not supported. A scan from staff who are not assigned to the room is rejected, including offline sync. Status is computed from the schedule window and scans; it is not stored.
+## Overdue push alerts
+
+The backend checks once per minute in `BUSINESS_TIME_ZONE`. It sends one alert per active assigned schedule, device, and business date after the schedule window ends, if no scan for that assigned staff member and room exists for the date. A unique delivery row prevents duplicates; temporary failures retry with backoff (up to four attempts). Expo receipts are checked after 15 minutes, and a `DeviceNotRegistered` response deactivates the device token. Signing out removes its registration. The backend must stay running; for production, host it as an always-on service.
+
+Apply the migration separately to development and the dedicated test database:
+
+```cmd
+npm run db:migrate:push --prefix backend --workspaces=false
+npm run db:migrate:push --prefix backend --workspaces=false -- --test
+```
+
+Remote push requires an Android development build (Expo Go on Android does not support remote push for this Expo SDK), an EAS project ID, and Firebase Cloud Messaging V1 credentials configured for the EAS project. From `mobile/`, run `npx eas-cli@latest login` and `npx eas-cli@latest init`, then configure the Firebase FCM V1 service account with `npx eas-cli@latest credentials --platform android`. Build/install with `npx eas-cli@latest build --profile development --platform android`. Staff enable alerts from **Today’s rooms → Enable alerts**. The admin manual-run endpoint is useful for testing without waiting a minute; send it an admin bearer token.
+
+Schedule windows, recurrence days, and report dates use `BUSINESS_TIME_ZONE`; device scan timestamps and audit hashes use UTC. Daily schedules repeat every day; weekly schedules require one weekday; custom schedules accept one or more weekdays (`0` is Sunday, `6` is Saturday). Overnight windows are not supported. A scan from staff who are not assigned to the room is rejected, including offline sync; the response names the room when it can be resolved from its QR token. Status is computed from the schedule window and scans; it is not stored.
 
 The database `record_scan` function serializes writes with an advisory lock and owns the scan-plus-audit transaction. The API obtains that same lock before checking for an existing scan ID, so concurrent duplicate requests return one stored scan and a stable duplicate result.
+
+## Schedule duplicate handling
+
+Active schedules cannot duplicate the same room, staff member, recurrence days, and time window. The API returns `409` with `This schedule already exists` for an exact duplicate. Different days or time windows remain valid. A partial unique database index enforces this rule for writes outside the API as well.
 
 ## Tests
 
