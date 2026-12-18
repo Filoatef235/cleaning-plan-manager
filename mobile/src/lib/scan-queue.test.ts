@@ -41,4 +41,13 @@ describe('ScanQueue', () => {
     expect(retryDelay(4)).toBe(8000);
     expect(retryDelay(20)).toBe(5 * 60 * 1000);
   });
+
+  it('moves an attention scan back to pending for a corrected retry', async () => {
+    const store = new MemoryScanStore();
+    const queue = new ScanQueue(store);
+    await queue.enqueue(input);
+    await queue.complete(input.scan_id, { status: 'rejected', message: 'The supplied data is invalid.' }, jest.fn());
+    await queue.retry(input.scan_id);
+    await expect(queue.list()).resolves.toMatchObject([{ status: 'pending', retry_at: 0, error_message: null }]);
+  });
 });

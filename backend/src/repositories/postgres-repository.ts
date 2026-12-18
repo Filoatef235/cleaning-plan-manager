@@ -133,7 +133,7 @@ export class PostgresRepository implements ApiRepository {
       const previous = await client.query<{ id: string }>('select id from public.scans where id = $1', [input.scan_id]);
       const result = await client.query<Scan>(
         'select id, room_id, user_id, scanned_at::text as scanned_at, synced_at::text as synced_at, checklist, photo_url from public.record_scan($1, $2, $3, $4, $5)',
-        [input.scan_id, input.qr_token, userId, input.scanned_at, input.checklist ?? null],
+        [input.scan_id, input.qr_token, userId, input.scanned_at, input.checklist === undefined ? null : JSON.stringify(input.checklist)],
       );
       const scan = result.rows[0]!;
       const audit = await client.query<{ hash: string }>(

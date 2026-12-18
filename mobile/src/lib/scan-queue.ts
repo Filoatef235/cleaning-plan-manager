@@ -48,6 +48,12 @@ export class ScanQueue {
     return this.store.getAll();
   }
 
+  async retry(scanId: string): Promise<void> {
+    const item = (await this.store.getAll()).find((entry) => entry.scan_id === scanId);
+    if (!item || item.status !== 'attention') return;
+    await this.store.update({ ...item, status: 'pending', retry_at: 0, error_message: null });
+  }
+
   async recordFailure(scanId: string, message: string, permanent = false): Promise<void> {
     const item = (await this.store.getAll()).find((entry) => entry.scan_id === scanId);
     if (!item) return;

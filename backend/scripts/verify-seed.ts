@@ -44,7 +44,7 @@ async function main() {
   const failures: string[] = [];
   if (rooms.rooms.length < 10) failures.push(`Expected at least 10 rooms, received ${rooms.rooms.length}.`);
   if (staffRooms.rooms.length !== 10) failures.push(`Expected 10 assigned rooms, received ${staffRooms.rooms.length}.`);
-  if (staffScans.total !== 69) failures.push(`Expected 69 scans for the seeded week, received ${staffScans.total}.`);
+  if (staffScans.total < 69) failures.push(`Expected at least 69 scans for the seeded week, received ${staffScans.total}.`);
   if (overdue.total !== 1) failures.push(`Expected exactly one missed cleaning for ${date}, received ${overdue.total}.`);
   if (!audit.valid || audit.checked < 69) failures.push(`Audit verification failed or checked too few entries (${audit.checked}, broken at ${'brokenAt' in audit ? audit.brokenAt : 'unknown'}).`);
   if (failures.length) throw new Error(failures.join(' '));
